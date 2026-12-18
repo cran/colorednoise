@@ -24,11 +24,12 @@ ggplot(data = NULL, aes(x = c(1:100), y = blue)) + geom_line(color="blue") + the
 ggplot(data = NULL, aes(x = c(1:100), y = red)) + geom_line(color="red") + theme_minimal() + theme(axis.title = element_blank()) + ggtitle("Red Noise")
 
 ## ----estimate noise-----------------------------------------------------------
-invoke_map(list(mean, sd, autocorrelation), rep(list(list(red)), 3))
-invoke_map(list(mean, sd, autocorrelation), rep(list(list(blue)), 3))
+c(mean = mean(red), sd = sd(red), autocorrelation = autocorrelation(red))
+c(mean = mean(blue), sd = sd(blue), autocorrelation = autocorrelation(blue))
 
 ## ----generate replicates------------------------------------------------------
-raw_sims <- cross_df(list(timesteps = 20, phi = c(-0.5, 0, 0.5), mean = 0.3, sd = c(0.5, 0.7, 0.9, 1.1, 1.3, 1.5))) %>% rerun(.n = 30, pmap(., colored_noise))
+param_grid <- expand.grid(timesteps = 20, phi = c(-0.5, 0, 0.5), mean = 0.3, sd = c(0.5, 0.7, 0.9, 1.1, 1.3, 1.5), stringsAsFactors = FALSE)
+raw_sims <- map(1:30, function(i) list(param_grid, pmap(param_grid, colored_noise)))
 labels <- raw_sims %>% map(1) %>% rbindlist()
 noise <- raw_sims %>% map(2) %>% flatten()
 estimates <- data.table(mu = map_dbl(noise, mean), sigma = map_dbl(noise, sd), autocorrelation = map_dbl(noise, autocorrelation))
